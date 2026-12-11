@@ -46,6 +46,11 @@ jobs:
 
       - name: Update and install feeds
         run: |
+          # إعطاء صلاحية التنفيذ للسكربتات قبل تشغيلها
+          chmod +x scripts/feeds
+          chmod +x scripts/*.sh
+          chmod +x scripts/config
+          
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
