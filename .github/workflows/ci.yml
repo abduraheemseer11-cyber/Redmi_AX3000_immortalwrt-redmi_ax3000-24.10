@@ -23,8 +23,10 @@ jobs:
 
       - name: Fix Permissions (Critical for OpenWrt)
         run: |
-          # إعطاء صلاحية التنفيذ لكل الملفات في مجلد scripts
-          chmod -R +x scripts/
+          # إعطاء صلاحية التنفيذ لجميع ملفات .sh في المشروع بالكامل
+          find . -type f -name "*.sh" -exec chmod +x {} \;
+          # إعطاء صلاحية التنفيذ للمجلدات الأساسية التي تحتوي على سكربتات
+          chmod -R +x scripts/ config/ include/ tools/
           # إعطاء صلاحية التنفيذ لسكربت الإعدادات المخصص الخاص بنا
           chmod +x files/etc/uci-defaults/99-custom-settings
 
