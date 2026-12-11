@@ -19,7 +19,7 @@ jobs:
           sudo bash -c 'bash <(curl -s https://build-scripts.immortalwrt.org/init_build_environment.sh)'
 
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
 
       - name: Hook the openwrt_core URL for opkg
         id: hook_core
@@ -49,6 +49,11 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
+      - name: Set custom files permissions
+        run: |
+          # إعطاء صلاحية التنفيذ لسكربت الإعدادات المخصص
+          chmod +x files/etc/uci-defaults/99-custom-settings
+
       - name: Configure
         run: |
           cat <<EOF | sed -E 's/^  //' >.config
@@ -65,6 +70,12 @@ jobs:
             CONFIG_REPRODUCIBLE_DEBUG_INFO=y
 
             CONFIG_PACKAGE_luci=y
+            CONFIG_PACKAGE_luci-i18n-base-en=y
+            CONFIG_LUCI_LANG_en=y
+            
+            # إزالة اللغة الصينية نهائياً لتوفير المساحة
+            # CONFIG_PACKAGE_luci-i18n-base-zh-cn is not set
+            # CONFIG_LUCI_LANG_zh_Hans is not set
           EOF
           make defconfig
 
@@ -85,13 +96,13 @@ jobs:
           make -j$(nproc) V=sc
 
       - name: Upload bin to artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: bin-qualcommax-ipq50xx
           path: bin/targets/qualcommax/ipq50xx/*
 
       - name: Upload dl to artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: dl
           path: dl/*
@@ -103,7 +114,7 @@ jobs:
       contents: write
     steps:
       - name: Checkout gh-pages
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
         with:
           path: 'gh-pages'
           ref: 'gh-pages'
@@ -125,7 +136,7 @@ jobs:
           git rebase --continue
 
       - name: Download core packages from artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@v4
         with:
           name: bin-qualcommax-ipq50xx
           path: bin/
@@ -154,16 +165,16 @@ jobs:
       contents: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
 
       - name: Download dl from artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@v4
         with:
           name: dl
           path: dl/
 
       - name: Download bin from artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@v4
         with:
           name: bin-qualcommax-ipq50xx
           path: bin/targets/qualcommax/ipq50xx/
@@ -184,17 +195,17 @@ jobs:
             Release version: ${TAG}
 
             ## Sources
-            $(cat bin/targets/qualcommax/ipq50xx/feeds.buildinfo | awk -F'[ ^]' '{printf "%s: `%s`\n", $2, $4}')
+            $(cat bin/targets/qualcommax/ipq50xx/feeds.buildinfo | awk -F'[ ^]' '{printf "%s: \`%s\`\n", $2, $4}')
 
             ## SHA256
-            $(cat bin/targets/qualcommax/ipq50xx/sha256sums | awk '{printf "%s: `%s`\n", $2, $1}' | sed -E 's/^\*//')
+            $(cat bin/targets/qualcommax/ipq50xx/sha256sums | awk '{printf "%s: \`%s\`\n", $2, $1}' | sed -E 's/^\*//')
           EOF
 
           echo "NAME=$(head --line=1 Release.md)" >>$GITHUB_ENV
           tail --line=+2 Release.md >Body.md
 
       - name: Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@v2
         with:
           prerelease: true
           tag_name: ${{ env.TAG }}
