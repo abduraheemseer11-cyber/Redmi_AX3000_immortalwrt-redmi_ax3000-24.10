@@ -23,10 +23,10 @@ jobs:
 
       - name: Fix Permissions (Critical for OpenWrt)
         run: |
-          # إعطاء صلاحية التنفيذ لجميع ملفات .sh في المشروع بالكامل
-          find . -type f -name "*.sh" -exec chmod +x {} \;
-          # إعطاء صلاحية التنفيذ للمجلدات الأساسية التي تحتوي على سكربتات
-          chmod -R +x scripts/ config/ include/ tools/
+          # إعطاء صلاحية التنفيذ لجميع ملفات السكربتات في المشروع
+          find . -type f \( -name "*.sh" -o -name "*.pl" \) -exec chmod +x {} \;
+          # إعطاء صلاحية التنفيذ للمجلدات الأساسية
+          chmod -R +x scripts/ config/ include/ tools/ target/sdk/
           # إعطاء صلاحية التنفيذ لسكربت الإعدادات المخصص الخاص بنا
           chmod +x files/etc/uci-defaults/99-custom-settings
 
@@ -37,18 +37,18 @@ jobs:
           OWNER="${GITHUB_REPOSITORY%%/*}"
           REPO="${GITHUB_REPOSITORY#*/}"
           RUN_META="$(curl -fsSL "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}")" || {
-            echo "Failed to fetch workflow run metadata from GitHub API (repo=${GITHUB_REPOSITORY}, run=${GITHUB_RUN_ID})."
+            echo "Failed to fetch workflow run metadata from GitHub API."
             exit 1
           }
           TIME="$(jq -er .created_at <<<"${RUN_META}")" || {
-            echo "Invalid workflow run metadata: missing created_at."
+            echo "Invalid workflow run metadata."
             exit 1
           }
           CI_VERSION="ci-$(date -d "${TIME}" -u +'%Y%m%d-%H%M%S')-${GITHUB_SHA:0:8}"
 
           echo "ci_version=${CI_VERSION}" >>"$GITHUB_OUTPUT"
           grep -Fq '%U/targets/%S/packages' include/feeds.mk || {
-            echo "Expected pattern '%U/targets/%S/packages' not found in include/feeds.mk."
+            echo "Expected pattern not found."
             exit 1
           }
           sed -i "s|%U/targets/%S/packages|https://${OWNER}.github.io/${REPO}/${GITHUB_REF_NAME}/%R|" include/feeds.mk
@@ -70,14 +70,13 @@ jobs:
             CONFIG_SDK=y
             CONFIG_MAKE_TOOLCHAIN=y
 
-            # CONFIG_ALL_NONSHARED is not set
+            CONFIG_ALL_NONSHARED=y
             CONFIG_REPRODUCIBLE_DEBUG_INFO=y
 
             CONFIG_PACKAGE_luci=y
             CONFIG_PACKAGE_luci-i18n-base-en=y
             CONFIG_LUCI_LANG_en=y
             
-            # إزالة اللغة الصينية نهائياً لتوفير المساحة
             # CONFIG_PACKAGE_luci-i18n-base-zh-cn is not set
             # CONFIG_LUCI_LANG_zh_Hans is not set
           EOF
