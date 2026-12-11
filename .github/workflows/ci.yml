@@ -6,7 +6,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     outputs:
       ci_version: ${{ steps.hook_core.outputs.ci_version }}
     steps:
@@ -109,7 +109,7 @@ jobs:
 
   gh-pages:
     needs: [ build ]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     permissions:
       contents: write
     steps:
@@ -160,7 +160,7 @@ jobs:
 
   release:
     needs: [ build ]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     permissions:
       contents: write
     steps:
